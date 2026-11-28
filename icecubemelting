@@ -1,0 +1,2538 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03050a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>星光粒子驚喜實驗室</title>
+  <style>
+    /* =========================================================================
+       1. 基礎變數與深邃宇宙視覺系統 (零外部相依，確保 GitHub Pages 極速載入)
+       ========================================================================= */
+    :root {
+      --bg-obsidian: #03050a;
+      --glass-bg: rgba(10, 14, 26, 0.78);
+      --glass-pill: rgba(14, 20, 36, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.07);
+      --text-primary: #f4f7fb;
+      --text-secondary: #9aa7bd;
+      --text-muted: #6e7b91;
+      --accent-gold: #fbbf24;
+      --accent-gold-soft: #fde68a;
+      --accent-cyan: #22f3c4;
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 主互動全螢幕畫布 */
+    #stageCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #stageCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* =========================================================================
+       2. 通知提示框 (Toast) 與拖曳上傳遮罩
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      top: calc(18px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(12, 18, 34, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      color: #fef3c7;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 10px var(--accent-gold);
+      flex-shrink: 0;
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(3, 5, 12, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .drop-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drop-card {
+      border: 2px dashed rgba(251, 191, 36, 0.65);
+      border-radius: 28px;
+      padding: 40px 32px;
+      text-align: center;
+      background: rgba(15, 22, 40, 0.72);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      max-width: 380px;
+      width: 100%;
+    }
+
+    .drop-card-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-gold-soft);
+    }
+
+    .drop-card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #fef3c7;
+    }
+
+    .drop-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* 錄影模式下的隱形右上角喚醒區 */
+    .restore-corner {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 68px;
+      height: 68px;
+      z-index: 45;
+      display: none;
+      cursor: pointer;
+    }
+
+    .restore-corner.active {
+      display: block;
+    }
+
+    /* =========================================================================
+       3. 底部極簡懸浮膠囊按鈕列 (開場動畫期間完全隱藏)
+       ========================================================================= */
+    .floating-dock {
+      position: fixed;
+      right: 18px;
+      bottom: calc(18px + var(--safe-bottom));
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .floating-dock.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-pill);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 11px 16px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 var(--glass-highlight);
+      transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(24, 33, 56, 0.85);
+      border-color: rgba(251, 191, 36, 0.42);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 18px rgba(251, 191, 36, 0.16);
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+    }
+
+    .pill-btn-accent {
+      border-color: rgba(251, 191, 36, 0.35);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(20, 26, 46, 0.82));
+      color: #fef3c7;
+    }
+
+    .pill-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 639px) {
+      .floating-dock {
+        left: 16px;
+        right: 16px;
+        justify-content: center;
+        bottom: calc(16px + var(--safe-bottom));
+      }
+      .pill-btn {
+        padding: 11px 15px;
+        font-size: 13px;
+      }
+    }
+
+    /* =========================================================================
+       4. 毛玻璃設定抽屜 (手機：底部上滑面板 / 桌機：右下精巧懸浮卡片)
+       ========================================================================= */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(2, 4, 10, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .control-drawer {
+      position: fixed;
+      z-index: 40;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--glass-highlight);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    }
+
+    /* 桌機版：精巧側邊浮動卡片 */
+    @media (min-width: 640px) {
+      .drawer-backdrop {
+        background: transparent;
+      }
+      .control-drawer {
+        right: 20px;
+        bottom: 20px;
+        width: 344px;
+        max-height: calc(100vh - 40px);
+        border-radius: 26px;
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+        pointer-events: none;
+      }
+      .control-drawer.open {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        pointer-events: auto;
+      }
+      .sheet-handle-wrap {
+        display: none;
+      }
+    }
+
+    /* 手機版：底部毛玻璃上滑抽屜 */
+    @media (max-width: 639px) {
+      .control-drawer {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 78vh;
+        border-radius: 26px 26px 0 0;
+        border-bottom: none;
+        padding-bottom: var(--safe-bottom);
+        transform: translateY(104%);
+        opacity: 1;
+        pointer-events: none;
+      }
+      .control-drawer.open {
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+      .sheet-handle-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 10px 0 2px;
+        flex-shrink: 0;
+      }
+      .sheet-handle {
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22);
+      }
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .drawer-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--text-primary);
+    }
+
+    .status-chip {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    .status-chip.photo {
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.34);
+    }
+
+    .close-icon-btn {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .close-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    .drawer-body {
+      padding: 16px 20px 20px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-body::-webkit-scrollbar {
+      width: 4px;
+    }
+    .drawer-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+
+    /* 主要操作按鈕 */
+    .btn-primary-upload {
+      appearance: none;
+      border: none;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #fde68a 100%);
+      color: #090d16;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.28);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-primary-upload:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 10px 30px rgba(251, 191, 36, 0.42);
+    }
+
+    .btn-primary-upload:active {
+      transform: scale(0.98);
+    }
+
+    .upload-hint {
+      margin: 7px 2px 0;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 模式切換膠囊 */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .seg-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* 次要功能按鈕群 */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 11px 14px;
+      border-radius: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary.cyan-tint {
+      border-color: rgba(34, 243, 196, 0.28);
+      background: rgba(34, 243, 196, 0.09);
+      color: #a7f3d0;
+    }
+
+    .btn-secondary.cyan-tint:hover {
+      background: rgba(34, 243, 196, 0.16);
+      border-color: rgba(34, 243, 196, 0.48);
+    }
+
+    /* 滑桿控制區塊 */
+    .section-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 0;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: opacity 0.2s ease;
+    }
+
+    .slider-item.dimmed {
+      opacity: 0.42;
+    }
+
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .slider-label {
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .slider-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-gold-soft);
+    }
+
+    input[type="range"].star-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].star-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].star-range::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"].star-range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+    }
+
+    /* 色彩風格藥丸按鈕 */
+    .color-section-title {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .color-pills {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .color-pill {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .color-pill:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .color-pill.active {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+    }
+
+    .color-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .swatch-original { background: linear-gradient(135deg, #34d399, #fbbf24); }
+    .swatch-gold { background: linear-gradient(135deg, #f59e0b, #fef3c7); }
+    .swatch-aurora { background: linear-gradient(135deg, #06b6d4, #bae6fd); }
+    .swatch-rose { background: linear-gradient(135deg, #ec4899, #fbcfe8); }
+
+    /* 底部資訊與隱私提示 */
+    .drawer-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-secondary);
+    }
+
+    .stat-mono {
+      font-family: var(--font-mono);
+      color: #cbd5e1;
+    }
+
+    .privacy-note {
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- 全螢幕動態主畫布 (負責開場程式碼雨、終端機編譯、故障溶解、以及 3D 星光粒子引擎) -->
+  <canvas id="stageCanvas" aria-label="星光粒子驚喜實驗室互動畫布"></canvas>
+
+  <!-- 錄影模式隱形右上角喚醒點擊區 -->
+  <div id="restoreCorner" class="restore-corner" title="點擊恢復按鈕"></div>
+
+  <!-- 訊息提示框 (不使用 alert) -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span class="toast-dot"></span>
+    <span id="toastText">已就緒</span>
+  </div>
+
+  <!-- 桌機檔案拖曳上傳覆蓋層 -->
+  <div id="dropOverlay" class="drop-overlay">
+    <div class="drop-card">
+      <div class="drop-card-icon">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+      </div>
+      <h2>放開滑鼠轉換為星光粒子</h2>
+      <p>支援 JPG、PNG（透明去背效果極佳）、WebP</p>
+    </div>
+  </div>
+
+  <!-- 開場結束後優雅淡入的極簡懸浮按鈕 -->
+  <div id="floatingDock" class="floating-dock">
+    <button id="quickReplayBtn" type="button" class="pill-btn" title="重播程式碼驚喜開場">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+      </svg>
+      <span>重播開場</span>
+    </button>
+    <button id="openDrawerBtn" type="button" class="pill-btn pill-btn-accent" title="展開設定與上傳照片">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>設定 / 換照片</span>
+    </button>
+  </div>
+
+  <!-- 抽屜背景遮罩 -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+  <!-- 毛玻璃設定抽屜 -->
+  <aside id="controlDrawer" class="control-drawer" aria-label="星光粒子設定面板">
+    <div class="sheet-handle-wrap"><div class="sheet-handle"></div></div>
+
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <h1 class="drawer-title">星光粒子驚喜實驗室</h1>
+        <span id="statusChip" class="status-chip">聖誕樹</span>
+      </div>
+      <button id="closeDrawerBtn" type="button" class="close-icon-btn" aria-label="關閉面板">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- 1. 上傳照片區塊 -->
+      <div>
+        <input id="photoInput" type="file" accept="image/*" class="hidden-input" />
+        <button id="uploadPhotoBtn" type="button" class="btn-primary-upload">
+          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>上傳自己的照片</span>
+        </button>
+        <p class="upload-hint">
+          <span>💡</span>
+          <span>建議深色背景或去背圖效果最好</span>
+        </p>
+      </div>
+
+      <!-- 2. 模式切換：聖誕樹 / 我的照片 -->
+      <div class="segmented-control" role="tablist" aria-label="展示模式">
+        <button id="modeTreeBtn" type="button" class="seg-btn active" role="tab" aria-selected="true">
+          <span>🎄</span>
+          <span>聖誕樹</span>
+        </button>
+        <button id="modePhotoBtn" type="button" class="seg-btn" role="tab" aria-selected="false" disabled title="請先上傳一張照片">
+          <span>✨</span>
+          <span>我的照片</span>
+        </button>
+      </div>
+
+      <!-- 3. 驚喜開場重播與純淨錄影模式 -->
+      <div class="action-grid">
+        <button id="replayIntroBtn" type="button" class="btn-secondary cyan-tint">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <span>重播驚喜開場</span>
+        </button>
+
+        <button id="recordModeBtn" type="button" class="btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+          </svg>
+          <span>隱藏所有按鈕（錄影模式）</span>
+        </button>
+      </div>
+
+      <hr class="section-divider" />
+
+      <!-- 4. 粒子參數滑桿 -->
+      <div class="slider-group">
+        <div class="slider-item">
+          <div class="slider-header">
+            <label for="densitySlider" class="slider-label">粒子密度</label>
+            <span id="densityVal" class="slider-val">6</span>
+          </div>
+          <input id="densitySlider" type="range" min="1" max="10" step="1" value="6" class="star-range" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-header">
+            <label for="sizeSlider" class="slider-label">光點大小</label>
+            <span id="sizeVal" class="slider-val">1.1x</span>
+          </div>
+          <input id="sizeSlider" type="range" min="0.5" max="2.4" step="0.1" value="1.1" class="star-range" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-header">
+            <label for="glowSlider" class="slider-label">發光強度</label>
+            <span id="glowVal" class="slider-val">1.0</span>
+          </div>
+          <input id="glowSlider" type="range" min="0.3" max="2.0" step="0.1" value="1.0" class="star-range" />
+        </div>
+
+        <div id="thresholdItem" class="slider-item dimmed">
+          <div class="slider-header">
+            <label for="thresholdSlider" class="slider-label">
+              <span>暗部過濾</span>
+              <span class="slider-sub">(去除照片深色底)</span>
+            </label>
+            <span id="thresholdVal" class="slider-val">24</span>
+          </div>
+          <input id="thresholdSlider" type="range" min="0" max="160" step="2" value="24" class="star-range" />
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <!-- 5. 色彩風格切換 -->
+      <div>
+        <div class="color-section-title">色彩風格</div>
+        <div class="color-pills" role="radiogroup" aria-label="色彩風格">
+          <button type="button" class="color-pill active" data-style="original">
+            <span class="color-swatch swatch-original"></span>
+            <span id="originalStyleLabel">經典聖誕</span>
+          </button>
+          <button type="button" class="color-pill" data-style="gold">
+            <span class="color-swatch swatch-gold"></span>
+            <span>暖金星塵</span>
+          </button>
+          <button type="button" class="color-pill" data-style="aurora">
+            <span class="color-swatch swatch-aurora"></span>
+            <span>極光冰藍</span>
+          </button>
+          <button type="button" class="color-pill" data-style="rose">
+            <span class="color-swatch swatch-rose"></span>
+            <span>玫瑰星雲</span>
+          </button>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <!-- 6. 狀態統計與隱私說明 -->
+      <div class="drawer-footer">
+        <div class="stat-row">
+          <span>活躍光點數</span>
+          <span id="particleCountText" class="stat-mono">0 顆</span>
+        </div>
+        <div class="privacy-note">
+          🔒 拖曳畫面可微調 3D 視角並撥動星塵，輕點可觸發星芒漣漪。所有照片僅於裝置本機運算，不會上傳至任何伺服器。
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    /**
+     * ============================================================================
+     * 星光粒子驚喜實驗室 (Stardust Surprise Lab)
+     * ----------------------------------------------------------------------------
+     * 單檔零相依互動網頁應用程式，專為 GitHub Pages 與手機/桌機跨平台體驗打造：
+     * 1. 開場驚喜序列 (約 3.8 秒)：
+     *    - 0.0s ~ 2.85s：雙層程式碼雨 (Matrix Hex/Shader 符號雨) + 終端機高速編譯日誌。
+     *    - 2.85s ~ 3.80s：故障脈衝加速 (RGB 色差撕裂) → 代碼崩解為發光粒子火花並爆發。
+     *    - 3.80s ~ 5.35s：三次緩動曲線 (Cubic Ease-Out) 飛舞匯聚成 3D 粒子聖誕樹或個人照片。
+     * 2. 預渲染光點貼圖快取 (GlowSpriteCache) + Additive Blending ('lighter')，
+     *    在手機與桌機上皆可流暢維持 60fps 景深散景光暈效果。
+     * 3. 完整觸控與滑鼠互動：拖曳 3D 視角微傾 + 星塵撥動排斥 + 輕點光波漣漪 + 錄影模式。
+     * ============================================================================
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. 裝置判斷與核心 DOM 節點
+      // =========================================================================
+      const isMobileViewport = () => window.innerWidth < 768;
+
+      const canvas = document.getElementById('stageCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      const ui = {
+        floatingDock: document.getElementById('floatingDock'),
+        quickReplayBtn: document.getElementById('quickReplayBtn'),
+        openDrawerBtn: document.getElementById('openDrawerBtn'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        controlDrawer: document.getElementById('controlDrawer'),
+        closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+        statusChip: document.getElementById('statusChip'),
+        photoInput: document.getElementById('photoInput'),
+        uploadPhotoBtn: document.getElementById('uploadPhotoBtn'),
+        modeTreeBtn: document.getElementById('modeTreeBtn'),
+        modePhotoBtn: document.getElementById('modePhotoBtn'),
+        replayIntroBtn: document.getElementById('replayIntroBtn'),
+        recordModeBtn: document.getElementById('recordModeBtn'),
+        restoreCorner: document.getElementById('restoreCorner'),
+        densitySlider: document.getElementById('densitySlider'),
+        densityVal: document.getElementById('densityVal'),
+        sizeSlider: document.getElementById('sizeSlider'),
+        sizeVal: document.getElementById('sizeVal'),
+        glowSlider: document.getElementById('glowSlider'),
+        glowVal: document.getElementById('glowVal'),
+        thresholdSlider: document.getElementById('thresholdSlider'),
+        thresholdVal: document.getElementById('thresholdVal'),
+        thresholdItem: document.getElementById('thresholdItem'),
+        colorPills: document.querySelectorAll('.color-pill'),
+        originalStyleLabel: document.getElementById('originalStyleLabel'),
+        particleCountText: document.getElementById('particleCountText'),
+        dropOverlay: document.getElementById('dropOverlay'),
+        toast: document.getElementById('toast'),
+        toastText: document.getElementById('toastText'),
+      };
+
+      // =========================================================================
+      // 2. 預渲染散景發光貼圖快取 (GlowSpriteCache)
+      // =========================================================================
+      class GlowSpriteCache {
+        constructor() {
+          this.map = new Map();
+          this.maxEntries = 480;
+          this.size = 32;
+        }
+
+        clear() {
+          this.map.clear();
+        }
+
+        get(r, g, b) {
+          // 量化色階提高快取命中率，極大降低繪圖記憶體消耗
+          const qr = Math.min(255, Math.max(0, Math.round(r / 20) * 20));
+          const qg = Math.min(255, Math.max(0, Math.round(g / 20) * 20));
+          const qb = Math.min(255, Math.max(0, Math.round(b / 20) * 20));
+          const key = (qr << 16) | (qg << 8) | qb;
+
+          const cached = this.map.get(key);
+          if (cached) return cached;
+
+          if (this.map.size >= this.maxEntries) {
+            const firstKey = this.map.keys().next().value;
+            this.map.delete(firstKey);
+          }
+
+          const s = this.size;
+          const half = s / 2;
+          const off = document.createElement('canvas');
+          off.width = s;
+          off.height = s;
+          const octx = off.getContext('2d');
+
+          const coreR = Math.min(255, Math.round(qr + (255 - qr) * 0.76));
+          const coreG = Math.min(255, Math.round(qg + (255 - qg) * 0.76));
+          const coreB = Math.min(255, Math.round(qb + (255 - qb) * 0.76));
+
+          const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+          grad.addColorStop(0.0, `rgba(${coreR},${coreG},${coreB},1)`);
+          grad.addColorStop(0.16, `rgba(${qr},${qg},${qb},0.88)`);
+          grad.addColorStop(0.42, `rgba(${qr},${qg},${qb},0.26)`);
+          grad.addColorStop(0.74, `rgba(${qr},${qg},${qb},0.05)`);
+          grad.addColorStop(1.0, `rgba(${qr},${qg},${qb},0)`);
+
+          octx.fillStyle = grad;
+          octx.fillRect(0, 0, s, s);
+          this.map.set(key, off);
+          return off;
+        }
+      }
+
+      const spriteCache = new GlowSpriteCache();
+
+      // =========================================================================
+      // 3. 應用程式狀態管理
+      // =========================================================================
+      const defaultDensity = isMobileViewport() ? 5 : 6;
+      ui.densitySlider.value = String(defaultDensity);
+      ui.densityVal.textContent = String(defaultDensity);
+
+      const state = {
+        // 視覺模式：'tree' | 'photo'
+        targetMode: 'tree',
+        uploadedImage: null,
+
+        // 執行階段：'intro_code' | 'intro_dissolve' | 'morphing' | 'interactive'
+        phase: 'intro_code',
+        phaseElapsed: 0,
+        introDurationCode: 2.85,      // 程式碼執行與編譯階段 (秒)
+        introDurationGlitch: 0.95,    // 故障加速與崩解為星火階段 (合計 3.8 秒)
+        morphDuration: 1.55,          // 星火飛舞匯聚成目標形狀時間 (秒)
+        morphElapsed: 0,
+
+        // 參數控制
+        density: defaultDensity,
+        pointSize: 1.1,
+        glowIntensity: 1.0,
+        darkThreshold: 24,
+        colorStyle: 'original',       // 'original' | 'gold' | 'aurora' | 'rose'
+
+        // 介面狀態
+        dockVisible: false,
+        drawerOpen: false,
+        recordingMode: false,
+
+        // 畫面幾何
+        w: window.innerWidth,
+        h: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+        // 3D 動畫與互動視角
+        time: 0,
+        treeSpinAngle: 0,
+        rotOffsetX: 0,
+        rotOffsetY: 0,
+        targetRotOffsetX: 0,
+        targetRotOffsetY: 0,
+
+        // 滑鼠與觸控狀態
+        pointer: {
+          active: false,
+          dragging: false,
+          x: -9999,
+          y: -9999,
+          startX: 0,
+          startY: 0,
+          lastX: 0,
+          lastY: 0,
+          startTime: 0,
+          movedDist: 0,
+          lastTapTime: 0,
+        },
+      };
+
+      // 粒子、背景微塵、星芒漣漪、程式碼雨資料容器
+      let particles = [];
+      let ambientStars = [];
+      let shimmerWaves = [];
+      let rainColumns = [];
+
+      // 終端機高速編譯日誌清單 (中英交錯營造真實渲染引擎氛圍)
+      const TERMINAL_LOGS = [
+        { t: 0.08, text: '> BOOT_SEQUENCE :: STARDUST_ENGINE_v2.6' },
+        { t: 0.34, text: '> MOUNTING_MEMORY_CORE... [OK]' },
+        { t: 0.62, text: '> ALLOCATING_GPU_VERTEX_BUFFER [0x7F3A..9C12]' },
+        { t: 0.95, text: '> SCANNING_3D_COORDINATES... 100%' },
+        { t: 1.28, text: '> COMPILING_LIGHT_PARTICLES [ADDITIVE_BLEND]' },
+        { t: 1.62, text: '> CALIBRATING_BOKEH_DEPTH_SHADERS...' },
+        { t: 1.96, text: '> DECRYPTING_HIDDEN_PAYLOAD...' },
+        { t: 2.30, text: '> RENDERING_SURPRISE... 100%' },
+        { t: 2.62, text: '>> PAYLOAD_LOCKED // IGNITING_STARDUST <<' },
+      ];
+
+      // Matrix 程式碼雨符號字典
+      const CODE_TOKENS = [
+        '0', '1', '0x7F', '0xA4', '0xFF', '0x1C', 'sin', 'cos', 'vec3', 'gl',
+        'dx', 'dy', 'dz', 'α', 'λ', 'π', '>>', '&&', '{}', '[]', '::', '01', '10',
+        'F9', 'E2', 'C8', '7B', '3D', '4A', '9E', '00', 'B1', 'D6', 'px', 'rgb',
+      ];
+
+      // =========================================================================
+      // 4. 通知提示框 (Toast)
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg, duration = 2600) {
+        ui.toastText.textContent = msg;
+        ui.toast.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          ui.toast.classList.remove('visible');
+        }, duration);
+      }
+
+      // =========================================================================
+      // 5. 色彩風格轉換函式 (四種主題)
+      // =========================================================================
+      function mapColorStyle(r, g, b, style) {
+        if (style === 'original') {
+          return {
+            r: Math.min(255, Math.round(Math.pow(r / 255, 0.87) * 255)),
+            g: Math.min(255, Math.round(Math.pow(g / 255, 0.87) * 255)),
+            b: Math.min(255, Math.round(Math.pow(b / 255, 0.87) * 255)),
+          };
+        }
+
+        const lum = Math.min(1, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+        const t = Math.pow(lum, 0.82);
+
+        if (style === 'gold') {
+          // 暖金星塵
+          return {
+            r: Math.min(255, Math.round(140 + 115 * t)),
+            g: Math.min(255, Math.round(82 + 158 * t)),
+            b: Math.min(255, Math.round(24 + 195 * Math.pow(t, 1.85))),
+          };
+        }
+
+        if (style === 'aurora') {
+          // 極光冰藍
+          return {
+            r: Math.min(255, Math.round(25 + 205 * Math.pow(t, 1.75))),
+            g: Math.min(255, Math.round(118 + 135 * t)),
+            b: Math.min(255, Math.round(182 + 73 * t)),
+          };
+        }
+
+        // 玫瑰星雲 (深梅粉 -> 櫻花粉金 -> 珍珠白)
+        return {
+          r: Math.min(255, Math.round(145 + 110 * t)),
+          g: Math.min(255, Math.round(48 + 178 * Math.pow(t, 1.25))),
+          b: Math.min(255, Math.round(108 + 136 * Math.pow(t, 1.15))),
+        };
+      }
+
+      // =========================================================================
+      // 6. 背景飄浮星塵 & 開場程式碼雨初始化
+      // =========================================================================
+      function initAmbientStars() {
+        const area = state.w * state.h;
+        const count = Math.min(115, Math.max(48, Math.floor(area / 15000)));
+        ambientStars = [];
+        for (let i = 0; i < count; i++) {
+          ambientStars.push({
+            x: Math.random() * state.w,
+            y: Math.random() * state.h,
+            vx: (Math.random() - 0.5) * 12,
+            vy: 6 + Math.random() * 16,
+            size: 0.7 + Math.random() * 1.45,
+            alpha: 0.12 + Math.random() * 0.3,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      function initRainColumns() {
+        const fontSize = state.w < 540 ? 12 : 14;
+        const colSpacing = Math.round(fontSize * 1.55);
+        const cols = Math.ceil(state.w / colSpacing) + 1;
+        rainColumns = [];
+
+        for (let i = 0; i < cols; i++) {
+          const trailLen = 8 + Math.floor(Math.random() * 16);
+          const chars = [];
+          for (let k = 0; k < trailLen; k++) {
+            chars.push(CODE_TOKENS[Math.floor(Math.random() * CODE_TOKENS.length)]);
+          }
+          rainColumns.push({
+            x: i * colSpacing + colSpacing * 0.25,
+            y: Math.random() * state.h - state.h * 0.45,
+            speed: 110 + Math.random() * 210,
+            fontSize,
+            trailLen,
+            chars,
+            mutateTimer: Math.random() * 0.15,
+            depthAlpha: 0.32 + Math.random() * 0.68,
+          });
+        }
+      }
+
+      // =========================================================================
+      // 7. 3D 螺旋發光聖誕樹目標座標生成器 (針對手機直向/橫向自動居中縮放)
+      // =========================================================================
+      function generateTreeTargets() {
+        const isPortrait = state.h > state.w;
+        // 直向手機留出上下呼吸空間，橫向/桌機呈現大器比例
+        const maxH = isPortrait ? state.h * 0.62 : state.h * 0.68;
+        const maxW = isPortrait ? state.w * 0.76 : state.w * 0.54;
+        const treeHeight = Math.min(maxH, maxW / 0.68);
+        const maxRadius = treeHeight * 0.35;
+
+        // 依裝置與密度決定粒子數量 (確保手機流暢 60fps)
+        const mobileFactor = isMobileViewport() ? 0.78 : 1.0;
+        const totalCount = Math.round((1300 + state.density * 340) * mobileFactor);
+
+        const spiralCount = Math.floor(totalCount * 0.39);
+        const foliageCount = Math.floor(totalCount * 0.39);
+        const ornamentCount = Math.floor(totalCount * 0.065);
+        const baseRingCount = Math.floor(totalCount * 0.09);
+        const starCount = totalCount - spiralCount - foliageCount - ornamentCount - baseRingCount;
+
+        const targets = [];
+
+        // (A) 璀璨三股螺旋金光絲帶
+        for (let i = 0; i < spiralCount; i++) {
+          const p = i / spiralCount;
+          const ribbon = i % 3;
+          const turns = 5.2;
+          const angle = p * turns * Math.PI * 2 + (ribbon * Math.PI * 2) / 3;
+          const wave = 1 + 0.1 * Math.sin(p * 26);
+          const radius = Math.pow(p, 0.92) * maxRadius * wave + (Math.random() - 0.5) * maxRadius * 0.08;
+          const rSafe = Math.max(0, radius);
+
+          const lx = Math.cos(angle) * rSafe;
+          const lz = Math.sin(angle) * rSafe;
+          const ly = (p - 0.48) * treeHeight + (Math.random() - 0.5) * 9;
+
+          const champagne = Math.random() > 0.6;
+          targets.push({
+            lx,
+            ly,
+            lz,
+            or: 255,
+            og: champagne ? 244 : 204 + Math.random() * 28,
+            ob: champagne ? 215 : 102 + Math.random() * 44,
+            sizeMul: champagne ? 1.15 : 0.95 + Math.random() * 0.55,
+            isStar: false,
+          });
+        }
+
+        // (B) 翡翠綠松葉層次輪廓
+        for (let i = 0; i < foliageCount; i++) {
+          const p = Math.pow(Math.random(), 0.72);
+          const angle = Math.random() * Math.PI * 2;
+          const wave = 1 + 0.14 * Math.sin(p * 22);
+          const shell = 0.55 + 0.45 * Math.sqrt(Math.random());
+          const radius = p * maxRadius * wave * shell;
+
+          const lx = Math.cos(angle) * radius;
+          const lz = Math.sin(angle) * radius;
+          const ly = (p - 0.48) * treeHeight;
+
+          const roll = Math.random();
+          let or, og, ob;
+          if (roll < 0.72) {
+            or = 28 + Math.random() * 45;
+            og = 168 + Math.random() * 72;
+            ob = 118 + Math.random() * 52;
+          } else if (roll < 0.9) {
+            or = 118 + Math.random() * 50;
+            og = 230 + Math.random() * 25;
+            ob = 188 + Math.random() * 42;
+          } else {
+            or = 252;
+            og = 216;
+            ob = 132;
+          }
+
+          targets.push({
+            lx,
+            ly,
+            lz,
+            or,
+            og,
+            ob,
+            sizeMul: 0.7 + Math.random() * 0.5,
+            isStar: false,
+          });
+        }
+
+        // (C) 節慶發光裝飾球
+        const ornamentColors = [
+          [255, 224, 120],
+          [255, 110, 138],
+          [128, 228, 255],
+          [255, 248, 225],
+        ];
+        for (let i = 0; i < ornamentCount; i++) {
+          const p = 0.14 + Math.random() * 0.82;
+          const angle = Math.random() * Math.PI * 2;
+          const radius = p * maxRadius * (0.96 + Math.random() * 0.12);
+          const pick = ornamentColors[i % ornamentColors.length];
+
+          targets.push({
+            lx: Math.cos(angle) * radius,
+            ly: (p - 0.48) * treeHeight,
+            lz: Math.sin(angle) * radius,
+            or: pick[0],
+            og: pick[1],
+            ob: pick[2],
+            sizeMul: 1.55 + Math.random() * 0.65,
+            isStar: false,
+          });
+        }
+
+        // (D) 樹底夢幻星塵光環
+        for (let i = 0; i < baseRingCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = maxRadius * (0.68 + Math.random() * 0.72);
+          targets.push({
+            lx: Math.cos(angle) * radius,
+            ly: treeHeight * 0.52 + (Math.random() - 0.5) * 12,
+            lz: Math.sin(angle) * radius,
+            or: 215 + Math.random() * 40,
+            og: 228 + Math.random() * 27,
+            ob: 255,
+            sizeMul: 0.65 + Math.random() * 0.5,
+            isStar: false,
+          });
+        }
+
+        // (E) 頂端璀璨五芒星
+        const starR = Math.max(16, treeHeight * 0.068);
+        const starY = -treeHeight * 0.51;
+        for (let i = 0; i < starCount; i++) {
+          let lx, ly, lz;
+          if (i < starCount * 0.6) {
+            const idx = Math.floor(Math.random() * 5);
+            const a1 = (idx * 2 * Math.PI) / 5 - Math.PI / 2;
+            const a2 = a1 + (Math.random() > 0.5 ? Math.PI / 5 : -Math.PI / 5);
+            const t = Math.random();
+            const x1 = Math.cos(a1) * starR;
+            const y1 = Math.sin(a1) * starR;
+            const x2 = Math.cos(a2) * (starR * 0.4);
+            const y2 = Math.sin(a2) * (starR * 0.4);
+            lx = x1 + (x2 - x1) * t + (Math.random() - 0.5) * 2.2;
+            ly = starY + y1 + (y2 - y1) * t + (Math.random() - 0.5) * 2.2;
+            lz = (Math.random() - 0.5) * 6;
+          } else {
+            const r = Math.pow(Math.random(), 1.6) * starR * 0.62;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            lx = r * Math.sin(phi) * Math.cos(theta);
+            ly = starY + r * Math.sin(phi) * Math.sin(theta);
+            lz = r * Math.cos(phi);
+          }
+
+          targets.push({
+            lx,
+            ly,
+            lz,
+            or: 255,
+            og: 246 + Math.random() * 9,
+            ob: 192 + Math.random() * 63,
+            sizeMul: 1.15 + Math.random() * 0.8,
+            isStar: true,
+          });
+        }
+
+        return targets;
+      }
+
+      // =========================================================================
+      // 8. 照片像素離屏取樣引擎 (本機解析、自動比例居中、支援去背 PNG 與暗部過濾)
+      // =========================================================================
+      function samplePhotoTargets(img) {
+        const isPortrait = state.h > state.w;
+        const maxDisplayW = state.w * (isPortrait ? 0.86 : 0.7);
+        const maxDisplayH = state.h * (isPortrait ? 0.64 : 0.72);
+        const fit = Math.min(maxDisplayW / img.width, maxDisplayH / img.height);
+        const displayW = img.width * fit;
+        const displayH = img.height * fit;
+
+        // 離屏畫布縮放取樣
+        const maxSample = isMobileViewport() ? 280 : 350;
+        const sScale = Math.min(1, maxSample / Math.max(img.width, img.height));
+        const sw = Math.max(16, Math.round(img.width * sScale));
+        const sh = Math.max(16, Math.round(img.height * sScale));
+
+        const off = document.createElement('canvas');
+        off.width = sw;
+        off.height = sh;
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        octx.clearRect(0, 0, sw, sh);
+        octx.drawImage(img, 0, 0, sw, sh);
+
+        const data = octx.getImageData(0, 0, sw, sh).data;
+        const mobileFactor = isMobileViewport() ? 0.72 : 1.0;
+        const desiredPoints = (1500 + (state.density - 1) * 920) * mobileFactor;
+        const step = Math.max(1.35, Math.sqrt((sw * sh) / desiredPoints));
+
+        const points = [];
+        const threshold = state.darkThreshold;
+
+        for (let y = 0; y < sh; y += step) {
+          const py = Math.min(sh - 1, Math.floor(y));
+          for (let x = 0; x < sw; x += step) {
+            const px = Math.min(sw - 1, Math.floor(x));
+            const i = (py * sw + px) * 4;
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const a = data[i + 3];
+
+            if (a < 70) continue; // 忽略 PNG 透明背景
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum < threshold) continue; // 暗部過濾
+
+            const jitterX = (Math.random() - 0.5) * (displayW / sw) * step * 0.44;
+            const jitterY = (Math.random() - 0.5) * (displayH / sh) * step * 0.44;
+
+            points.push({
+              lx: (x / sw - 0.5) * displayW + jitterX,
+              ly: (y / sh - 0.5) * displayH + jitterY,
+              lz: ((lum / 255) - 0.5) * 90,
+              or: r,
+              og: g,
+              ob: b,
+              sizeMul: 0.72 + (lum / 255) * 0.56,
+              isStar: false,
+            });
+          }
+        }
+
+        const cap = isMobileViewport() ? 5600 : 8200;
+        if (points.length > cap) {
+          const reduced = [];
+          const ratio = points.length / cap;
+          for (let i = 0; i < cap; i++) {
+            reduced.push(points[Math.floor(i * ratio)]);
+          }
+          return reduced;
+        }
+
+        return points;
+      }
+
+      // =========================================================================
+      // 9. 粒子池配置與平滑轉場 (支援開場程式碼火花爆發 / 切換形變)
+      // =========================================================================
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function getCurrentTargets() {
+        if (state.targetMode === 'photo' && state.uploadedImage) {
+          return samplePhotoTargets(state.uploadedImage);
+        }
+        return generateTreeTargets();
+      }
+
+      /**
+       * 從「程式碼崩解火花」啟動飛舞匯聚至目標形狀
+       */
+      function igniteFromCodeToTarget() {
+        spriteCache.clear();
+        const targets = getCurrentTargets();
+        if (!targets || targets.length === 0) {
+          state.phase = 'interactive';
+          showFloatingDock();
+          return;
+        }
+
+        shuffle(targets);
+
+        const cx = state.w * 0.5;
+        const cy = state.h * 0.5;
+        const nextParticles = new Array(targets.length);
+
+        for (let i = 0; i < targets.length; i++) {
+          const t = targets[i];
+          const styled = mapColorStyle(t.or, t.og, t.ob, state.colorStyle);
+
+          // 粒子從正在運行的程式碼雨欄位與中央終端機區塊誕生，營造「程式碼直接化為光點」的視覺衝擊
+          let sx, sy;
+          if (rainColumns.length > 0 && Math.random() < 0.62) {
+            const col = rainColumns[Math.floor(Math.random() * rainColumns.length)];
+            sx = col.x + (Math.random() - 0.5) * 26;
+            sy = col.y - Math.random() * (col.trailLen * col.fontSize * 1.15);
+            if (sy < -40 || sy > state.h + 40) sy = Math.random() * state.h;
+          } else {
+            // 中央終端機文字區塊向外四射
+            sx = cx + (Math.random() - 0.5) * Math.min(state.w * 0.78, 460);
+            sy = cy + (Math.random() - 0.5) * Math.min(state.h * 0.36, 220);
+          }
+
+          // 爆發曲線控制點 (創造優雅旋渦匯聚軌跡)
+          const angle = Math.atan2(sy - cy, sx - cx) + (Math.random() > 0.5 ? 0.65 : -0.65);
+          const burstDist = 40 + Math.random() * Math.min(state.w, state.h) * 0.28;
+
+          nextParticles[i] = {
+            x: sx,
+            y: sy,
+            startX: sx,
+            startY: sy,
+            ctrlX: sx + Math.cos(angle) * burstDist,
+            ctrlY: sy + Math.sin(angle) * burstDist,
+            vx: 0,
+            vy: 0,
+            lx: t.lx,
+            ly: t.ly,
+            lz: t.lz,
+            or: t.or,
+            og: t.og,
+            ob: t.ob,
+            // 剛崩解時呈現科技青綠/星白火花，飛行過程中平滑過渡到目標顏色
+            r: 45 + Math.random() * 110,
+            g: 238 + Math.random() * 17,
+            b: 210 + Math.random() * 45,
+            tr: styled.r,
+            tg: styled.g,
+            tb: styled.b,
+            sizeMul: 1.35,
+            targetSizeMul: t.sizeMul,
+            isStar: t.isStar,
+            phase: Math.random() * Math.PI * 2,
+            twinkleSpeed: 1.5 + Math.random() * 2.5,
+            driftSpeed: 0.6 + Math.random() * 1.0,
+            springK: 0.055 + Math.random() * 0.032,
+            morphDelay: Math.random() * 0.24,
+          };
+        }
+
+        particles = nextParticles;
+        ui.particleCountText.textContent = `${particles.length.toLocaleString('zh-TW')} 顆`;
+        state.phase = 'morphing';
+        state.morphElapsed = 0;
+        syncModeUI();
+      }
+
+      /**
+       * 互動期間切換目標形狀或調整參數 (保留現有粒子流暢飛向新座標)
+       */
+      function applySceneTargets(swirl = true) {
+        spriteCache.clear();
+        const targets = getCurrentTargets();
+        if (!targets || targets.length === 0) {
+          showToast('暗部過濾數值過高，請稍微調低以顯示照片光點');
+          return;
+        }
+
+        shuffle(targets);
+        const cx = state.w * 0.5;
+        const cy = state.h * 0.5;
+        const prevLen = particles.length;
+        const nextLen = targets.length;
+        const nextParticles = new Array(nextLen);
+
+        for (let i = 0; i < nextLen; i++) {
+          const t = targets[i];
+          const styled = mapColorStyle(t.or, t.og, t.ob, state.colorStyle);
+
+          if (i < prevLen) {
+            const p = particles[i];
+            p.lx = t.lx;
+            p.ly = t.ly;
+            p.lz = t.lz;
+            p.or = t.or;
+            p.og = t.og;
+            p.ob = t.ob;
+            p.tr = styled.r;
+            p.tg = styled.g;
+            p.tb = styled.b;
+            p.targetSizeMul = t.sizeMul;
+            p.isStar = t.isStar;
+
+            if (swirl) {
+              const dx = p.x - cx;
+              const dy = p.y - cy;
+              const dist = Math.hypot(dx, dy) || 1;
+              p.vx += (-dy / dist) * (3 + Math.random() * 4.5) + (Math.random() - 0.5) * 3.5;
+              p.vy += (dx / dist) * (3 + Math.random() * 4.5) + (Math.random() - 0.5) * 3.5;
+            }
+            nextParticles[i] = p;
+          } else {
+            const a = Math.random() * Math.PI * 2;
+            const rad = Math.max(state.w, state.h) * (0.28 + Math.random() * 0.35);
+            nextParticles[i] = {
+              x: cx + Math.cos(a) * rad,
+              y: cy + Math.sin(a) * rad,
+              startX: cx,
+              startY: cy,
+              ctrlX: cx,
+              ctrlY: cy,
+              vx: (Math.random() - 0.5) * 6,
+              vy: (Math.random() - 0.5) * 6,
+              lx: t.lx,
+              ly: t.ly,
+              lz: t.lz,
+              or: t.or,
+              og: t.og,
+              ob: t.ob,
+              r: styled.r,
+              g: styled.g,
+              b: styled.b,
+              tr: styled.r,
+              tg: styled.g,
+              tb: styled.b,
+              sizeMul: t.sizeMul,
+              targetSizeMul: t.sizeMul,
+              isStar: t.isStar,
+              phase: Math.random() * Math.PI * 2,
+              twinkleSpeed: 1.5 + Math.random() * 2.5,
+              driftSpeed: 0.6 + Math.random() * 1.0,
+              springK: 0.055 + Math.random() * 0.032,
+              morphDelay: 0,
+            };
+          }
+        }
+
+        particles = nextParticles;
+        ui.particleCountText.textContent = `${particles.length.toLocaleString('zh-TW')} 顆`;
+        syncModeUI();
+      }
+
+      function refreshColors() {
+        spriteCache.clear();
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const styled = mapColorStyle(p.or, p.og, p.ob, state.colorStyle);
+          p.tr = styled.r;
+          p.tg = styled.g;
+          p.tb = styled.b;
+        }
+      }
+
+      // =========================================================================
+      // 10. UI 狀態同步與開場流程控制
+      // =========================================================================
+      function syncModeUI() {
+        const isPhoto = state.targetMode === 'photo' && Boolean(state.uploadedImage);
+
+        ui.modeTreeBtn.classList.toggle('active', !isPhoto);
+        ui.modeTreeBtn.setAttribute('aria-selected', String(!isPhoto));
+
+        ui.modePhotoBtn.disabled = !state.uploadedImage;
+        ui.modePhotoBtn.classList.toggle('active', isPhoto);
+        ui.modePhotoBtn.setAttribute('aria-selected', String(isPhoto));
+
+        ui.statusChip.textContent = isPhoto ? '我的照片' : '聖誕樹';
+        ui.statusChip.classList.toggle('photo', isPhoto);
+
+        ui.thresholdItem.classList.toggle('dimmed', !isPhoto);
+        ui.originalStyleLabel.textContent = isPhoto ? '照片原色' : '經典聖誕';
+      }
+
+      function showFloatingDock() {
+        if (state.recordingMode) return;
+        state.dockVisible = true;
+        ui.floatingDock.classList.add('visible');
+      }
+
+      function hideFloatingDock() {
+        state.dockVisible = false;
+        ui.floatingDock.classList.remove('visible');
+      }
+
+      function setDrawerOpen(open) {
+        state.drawerOpen = open;
+        ui.controlDrawer.classList.toggle('open', open);
+        ui.drawerBackdrop.classList.toggle('open', open);
+        if (open) {
+          ui.floatingDock.classList.remove('visible');
+        } else if (state.dockVisible && !state.recordingMode) {
+          ui.floatingDock.classList.add('visible');
+        }
+      }
+
+      /**
+       * 開始或重播「程式碼運行 → 驚喜變身」開場動畫
+       */
+      function startSurpriseIntro() {
+        setDrawerOpen(false);
+        hideFloatingDock();
+        particles = [];
+        shimmerWaves = [];
+        state.rotOffsetX = 0;
+        state.rotOffsetY = 0;
+        state.targetRotOffsetX = 0;
+        state.targetRotOffsetY = 0;
+        state.phase = 'intro_code';
+        state.phaseElapsed = 0;
+        state.morphElapsed = 0;
+        initRainColumns();
+      }
+
+      // =========================================================================
+      // 11. 開場階段繪製：Matrix 程式碼雨 + 終端機日誌 + 故障崩解火花
+      // =========================================================================
+      function renderIntroCodePhase(dt) {
+        const w = state.w;
+        const h = state.h;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const isDissolving = state.phase === 'intro_dissolve';
+
+        // 故障崩解進度 (0 -> 1)
+        const dissolveT = isDissolving
+          ? Math.min(1, state.phaseElapsed / state.introDurationGlitch)
+          : 0;
+
+        // 清除並保留極微弱殘影以營造程式碼高速流洩感
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#03050a';
+        ctx.fillRect(0, 0, w, h);
+
+        // 背景細微科技青色中心微光
+        const glowRadius = Math.max(w, h) * 0.52;
+        const bgGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowRadius);
+        const bgPulse = isDissolving ? 0.22 + dissolveT * 0.24 : 0.14;
+        bgGrad.addColorStop(0, `rgba(14, 165, 160, ${bgPulse})`);
+        bgGrad.addColorStop(0.55, 'rgba(6, 26, 42, 0.08)');
+        bgGrad.addColorStop(1, 'rgba(3, 5, 10, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 隨著崩解進度，文字加速並淡出化作星火
+        const speedBoost = isDissolving ? 1 + dissolveT * 3.8 : 1;
+        const codeAlpha = isDissolving ? Math.max(0, 1 - Math.pow(dissolveT, 1.35)) : 1;
+
+        // (A) 繪製 Matrix 程式碼雨
+        if (codeAlpha > 0.02) {
+          ctx.textBaseline = 'top';
+          const glitchJitterX = isDissolving && dissolveT < 0.7 ? (Math.random() - 0.5) * 14 * dissolveT : 0;
+
+          for (let i = 0; i < rainColumns.length; i++) {
+            const col = rainColumns[i];
+            col.y += col.speed * speedBoost * dt;
+            col.mutateTimer -= dt;
+
+            if (col.mutateTimer <= 0) {
+              col.mutateTimer = 0.05 + Math.random() * 0.1;
+              const randIdx = Math.floor(Math.random() * col.chars.length);
+              col.chars[randIdx] = CODE_TOKENS[Math.floor(Math.random() * CODE_TOKENS.length)];
+            }
+
+            if (col.y - col.trailLen * col.fontSize * 1.3 > h) {
+              col.y = -Math.random() * h * 0.35;
+            }
+
+            ctx.font = `500 ${col.fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+
+            for (let k = 0; k < col.trailLen; k++) {
+              const charY = col.y - k * (col.fontSize * 1.28);
+              if (charY < -20 || charY > h + 20) continue;
+
+              const fade = (1 - k / col.trailLen) * col.depthAlpha * codeAlpha;
+              if (fade <= 0.03) continue;
+
+              const isLead = k === 0;
+              if (isLead) {
+                ctx.fillStyle = `rgba(225, 255, 248, ${Math.min(1, fade * 1.15)})`;
+              } else if (k < 3) {
+                ctx.fillStyle = `rgba(34, 243, 196, ${fade * 0.9})`;
+              } else {
+                ctx.fillStyle = `rgba(16, 185, 129, ${fade * 0.52})`;
+              }
+
+              ctx.fillText(col.chars[k], col.x + glitchJitterX * (k % 2 === 0 ? 1 : -0.6), charY);
+            }
+          }
+        }
+
+        // (B) 繪製中央高速終端機編譯日誌覆蓋層
+        if (codeAlpha > 0.03) {
+          const panelW = Math.min(w - 32, 470);
+          const fontSize = w < 420 ? 11.5 : 13.5;
+          const lineH = fontSize * 1.72;
+          const panelH = lineH * (TERMINAL_LOGS.length + 2.2);
+          const panelX = (w - panelW) * 0.5;
+          const panelY = (h - panelH) * 0.5;
+
+          const glitchOffset =
+            isDissolving && dissolveT < 0.72
+              ? (Math.random() > 0.45 ? (Math.random() - 0.5) * 20 * (0.4 + dissolveT) : 0)
+              : 0;
+
+          // 半透明深邃終端機底板，確保程式碼在字雨上方清晰可讀
+          ctx.save();
+          ctx.globalAlpha = codeAlpha * 0.92;
+          ctx.fillStyle = 'rgba(4, 8, 18, 0.76)';
+          ctx.strokeStyle = isDissolving
+            ? 'rgba(34, 243, 196, 0.55)'
+            : 'rgba(34, 243, 196, 0.24)';
+          ctx.lineWidth = 1;
+          drawRoundedRect(ctx, panelX + glitchOffset, panelY, panelW, panelH, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          // 終端機頂部狀態列微光
+          const totalCodeTime = isDissolving
+            ? state.introDurationCode + state.phaseElapsed
+            : state.phaseElapsed;
+          const pct = Math.min(100, Math.round((totalCodeTime / state.introDurationCode) * 100));
+
+          ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+          ctx.textBaseline = 'middle';
+
+          const padX = 18;
+          let curY = panelY + 24;
+
+          for (let i = 0; i < TERMINAL_LOGS.length; i++) {
+            const log = TERMINAL_LOGS[i];
+            if (totalCodeTime < log.t) break;
+
+            // 打字機高速浮現效果
+            const elapsedLine = totalCodeTime - log.t;
+            const visibleChars = Math.min(log.text.length, Math.floor(elapsedLine * 135) + 4);
+            const shownText = log.text.slice(0, visibleChars);
+            const isFinalLine = i === TERMINAL_LOGS.length - 1;
+
+            // 故障階段加上微妙 RGB 色差閃爍
+            if (isDissolving && dissolveT < 0.65 && Math.random() > 0.65) {
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+              ctx.fillText(shownText, panelX + padX + glitchOffset + 3, curY);
+              ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+              ctx.fillText(shownText, panelX + padX + glitchOffset - 3, curY);
+            }
+
+            ctx.fillStyle = isFinalLine
+              ? '#fef08a'
+              : i % 3 === 0
+              ? '#e2fff8'
+              : '#34f5c5';
+            ctx.fillText(shownText, panelX + padX + glitchOffset, curY);
+            curY += lineH;
+          }
+
+          // 底部即時編譯進度條 + 閃爍游標
+          const barY = panelY + panelH - 22;
+          const barW = panelW - padX * 2;
+          ctx.fillStyle = 'rgba(34, 243, 196, 0.14)';
+          drawRoundedRect(ctx, panelX + padX + glitchOffset, barY, barW, 5, 3);
+          ctx.fill();
+
+          const fillW = Math.max(6, (barW * pct) / 100);
+          ctx.fillStyle = pct >= 100 ? '#fde68a' : '#22f3c4';
+          drawRoundedRect(ctx, panelX + padX + glitchOffset, barY, fillW, 5, 3);
+          ctx.fill();
+
+          // 右上角即時百分比與閃爍方塊游標
+          ctx.font = `600 ${Math.max(11, fontSize - 1)}px ui-monospace, monospace`;
+          ctx.fillStyle = pct >= 100 ? '#fde68a' : '#22f3c4';
+          const cursorChar = Math.floor(state.time * 8) % 2 === 0 ? '█' : ' ';
+          const statusLabel = `${pct}% ${cursorChar}`;
+          const textW = ctx.measureText(statusLabel).width;
+          ctx.fillText(statusLabel, panelX + panelW - padX - textW + glitchOffset, panelY + 22);
+
+          ctx.restore();
+        }
+
+        // (C) 故障崩解後半段：光能聚核與星火預熱爆散
+        if (isDissolving) {
+          ctx.globalCompositeOperation = 'lighter';
+
+          // 水平掃描閃光線 (Glitch Tear)
+          if (dissolveT < 0.68) {
+            const slices = 3;
+            for (let s = 0; s < slices; s++) {
+              if (Math.random() > 0.55) {
+                const sy = Math.random() * h;
+                ctx.fillStyle = `rgba(34, 243, 196, ${0.14 * (1 - dissolveT)})`;
+                ctx.fillRect(0, sy, w, 1 + Math.random() * 2.5);
+              }
+            }
+          }
+
+          // 程式碼溶解出的聚能光點火花
+          const sparkSprite = spriteCache.get(70, 248, 220);
+          const goldSpark = spriteCache.get(255, 232, 165);
+          const sparkCount = Math.floor(140 + dissolveT * 260);
+          const pull = Math.pow(dissolveT, 1.8);
+
+          for (let i = 0; i < sparkCount; i++) {
+            const seed = i * 137.508;
+            const angle = seed + state.time * (1.2 + (i % 5) * 0.2);
+            const startDist = ((i * 53) % Math.max(w, h)) * 0.55;
+            const curDist = startDist * (1 - pull * 0.72) + Math.sin(dissolveT * Math.PI) * 35;
+            const sx = cx + Math.cos(angle) * curDist;
+            const sy = cy + Math.sin(angle) * curDist;
+            const r = (2.6 + (i % 4) * 1.4) * (0.7 + dissolveT * 0.8);
+
+            ctx.globalAlpha = Math.min(1, dissolveT * 1.15) * (0.45 + (i % 3) * 0.2);
+            ctx.drawImage(i % 4 === 0 ? goldSpark : sparkSprite, sx - r, sy - r, r * 2, r * 2);
+          }
+
+          // 臨界點中心璀璨白光脈衝 (在 3.8 秒處平滑引爆變身)
+          const flashAlpha = Math.pow(dissolveT, 3.2) * 0.82;
+          if (flashAlpha > 0.01) {
+            const flashR = Math.min(w, h) * (0.18 + dissolveT * 0.36);
+            const fGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+            fGrad.addColorStop(0, `rgba(255, 252, 235, ${flashAlpha})`);
+            fGrad.addColorStop(0.35, `rgba(60, 245, 215, ${flashAlpha * 0.55})`);
+            fGrad.addColorStop(1, 'rgba(3, 5, 10, 0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = fGrad;
+            ctx.fillRect(0, 0, w, h);
+          }
+        }
+      }
+
+      function drawRoundedRect(context, x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        context.beginPath();
+        context.moveTo(x + r, y);
+        context.arcTo(x + width, y, x + width, y + height, r);
+        context.arcTo(x + width, y + height, x, y + height, r);
+        context.arcTo(x, y + height, x, y, r);
+        context.arcTo(x, y, x + width, y, r);
+        context.closePath();
+      }
+
+      // =========================================================================
+      // 12. 3D 粒子形變與互動渲染引擎
+      // =========================================================================
+      function renderParticleStage(dt) {
+        const w = state.w;
+        const h = state.h;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const isPhoto = state.targetMode === 'photo' && Boolean(state.uploadedImage);
+
+        // 聖誕樹緩慢優雅自轉
+        if (!isPhoto) {
+          state.treeSpinAngle += dt * 0.34;
+        }
+
+        // 平滑阻尼回復 3D 視角傾斜
+        if (!state.pointer.dragging) {
+          state.targetRotOffsetX *= 0.96;
+          state.targetRotOffsetY *= 0.96;
+        }
+        state.rotOffsetX += (state.targetRotOffsetX - state.rotOffsetX) * 0.08;
+        state.rotOffsetY += (state.targetRotOffsetY - state.rotOffsetY) * 0.08;
+
+        // 繪製深邃宇宙黑背景與色彩主題微光暈
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#03050a';
+        ctx.fillRect(0, 0, w, h);
+
+        const bgGrad = ctx.createRadialGradient(cx, cy * 0.96, 0, cx, cy * 0.96, Math.max(w, h) * 0.6);
+        if (state.colorStyle === 'aurora') {
+          bgGrad.addColorStop(0, 'rgba(18, 52, 88, 0.24)');
+          bgGrad.addColorStop(0.5, 'rgba(8, 18, 36, 0.10)');
+        } else if (state.colorStyle === 'rose') {
+          bgGrad.addColorStop(0, 'rgba(72, 24, 58, 0.24)');
+          bgGrad.addColorStop(0.5, 'rgba(26, 12, 28, 0.10)');
+        } else {
+          bgGrad.addColorStop(0, 'rgba(42, 34, 58, 0.22)');
+          bgGrad.addColorStop(0.5, 'rgba(14, 18, 34, 0.09)');
+        }
+        bgGrad.addColorStop(1, 'rgba(3, 5, 10, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 切換至發光疊加混合模式 (Additive Blending)
+        ctx.globalCompositeOperation = 'lighter';
+
+        // 若剛進入 morphing，加上快速消退的開場爆閃餘輝
+        if (state.phase === 'morphing' && state.morphElapsed < 0.55) {
+          const glowFade = Math.pow(1 - state.morphElapsed / 0.55, 2) * 0.62;
+          const burstR = Math.min(w, h) * (0.42 + state.morphElapsed * 0.5);
+          const bGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, burstR);
+          bGrad.addColorStop(0, `rgba(240, 255, 248, ${glowFade})`);
+          bGrad.addColorStop(0.4, `rgba(45, 235, 200, ${glowFade * 0.35})`);
+          bGrad.addColorStop(1, 'rgba(3, 5, 10, 0)');
+          ctx.fillStyle = bGrad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // (1) 背景飄浮星塵
+        const dustSprite = spriteCache.get(185, 215, 255);
+        for (let i = 0; i < ambientStars.length; i++) {
+          const s = ambientStars[i];
+          s.x += (s.vx + Math.sin(state.time * 0.55 + s.phase) * 5) * dt;
+          s.y += s.vy * dt;
+          if (s.y > h + 10) {
+            s.y = -10;
+            s.x = Math.random() * w;
+          }
+          if (s.x < -10) s.x = w + 10;
+          if (s.x > w + 10) s.x = -10;
+
+          const twinkle = 0.55 + 0.45 * Math.sin(state.time * 1.4 + s.phase);
+          ctx.globalAlpha = s.alpha * twinkle;
+          const r = s.size * 3.1;
+          ctx.drawImage(dustSprite, s.x - r, s.y - r, r * 2, r * 2);
+        }
+
+        // (2) 更新輕點觸發的星芒漣漪波
+        for (let i = shimmerWaves.length - 1; i >= 0; i--) {
+          const wave = shimmerWaves[i];
+          wave.radius += dt * 420;
+          wave.life -= dt * 1.35;
+          if (wave.life <= 0) {
+            shimmerWaves.splice(i, 1);
+          }
+        }
+
+        // (3) 計算 3D 旋轉投影矩陣
+        const rotY = (isPhoto ? 0 : state.treeSpinAngle) + state.rotOffsetY;
+        const rotX = state.rotOffsetX;
+        const cosY = Math.cos(rotY);
+        const sinY = Math.sin(rotY);
+        const cosX = Math.cos(rotX);
+        const sinX = Math.sin(rotX);
+
+        const focal = 760;
+        const interactR = isMobileViewport() ? 86 : 115;
+        const interactRSq = interactR * interactR;
+        const ptrActive = state.pointer.active && state.phase === 'interactive';
+        const ptrX = state.pointer.x;
+        const ptrY = state.pointer.y;
+
+        const baseScale =
+          (isPhoto ? 3.7 : 4.5) * state.pointSize * (0.62 + state.glowIntensity * 0.52);
+        const baseAlpha =
+          (isPhoto ? 0.58 : 0.74) * Math.min(1.45, 0.44 + state.glowIntensity * 0.62);
+
+        const isMorphing = state.phase === 'morphing';
+        const tNow = state.time;
+        const len = particles.length;
+
+        for (let i = 0; i < len; i++) {
+          const p = particles[i];
+
+          // 色彩平滑過渡
+          const colorLerp = isMorphing ? 0.065 : 0.085;
+          p.r += (p.tr - p.r) * colorLerp;
+          p.g += (p.tg - p.g) * colorLerp;
+          p.b += (p.tb - p.b) * colorLerp;
+          p.sizeMul += (p.targetSizeMul - p.sizeMul) * 0.08;
+
+          // 有機呼吸微幅漂浮
+          const driftAmp = isPhoto ? 1.25 : 2.6;
+          const x0 = p.lx + Math.sin(tNow * p.driftSpeed + p.phase) * driftAmp;
+          const y0 = p.ly + Math.cos(tNow * p.driftSpeed * 0.85 + p.phase * 1.3) * driftAmp;
+          const z0 = p.lz;
+
+          // 3D 空間旋轉與透視投影
+          const rx = x0 * cosY - z0 * sinY;
+          const rz1 = x0 * sinY + z0 * cosY;
+          const ry = y0 * cosX - rz1 * sinX;
+          const rz = y0 * sinX + rz1 * cosX;
+
+          const persp = focal / Math.max(190, focal + rz + 125);
+          const targetX = cx + rx * persp;
+          const targetY = cy + ry * persp;
+
+          if (isMorphing) {
+            // 三次緩動曲線 (Cubic Ease-Out) + 二次貝茲旋渦路徑
+            const localProgress = Math.max(
+              0,
+              Math.min(1, (state.morphElapsed - p.morphDelay) / (state.morphDuration - 0.2))
+            );
+            const ease = 1 - Math.pow(1 - localProgress, 3);
+            const inv = 1 - ease;
+
+            p.x = inv * inv * p.startX + 2 * inv * ease * p.ctrlX + ease * ease * targetX;
+            p.y = inv * inv * p.startY + 2 * inv * ease * p.ctrlY + ease * ease * targetY;
+            p.vx = 0;
+            p.vy = 0;
+          } else {
+            // 互動彈性阻尼物理引擎
+            p.vx += (targetX - p.x) * p.springK;
+            p.vy += (targetY - p.y) * p.springK;
+
+            // 滑鼠 / 觸控溫柔撥動鄰近粒子
+            if (ptrActive) {
+              const dx = p.x - ptrX;
+              const dy = p.y - ptrY;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < interactRSq && dSq > 0.01) {
+                const dist = Math.sqrt(dSq);
+                const push = (1 - dist / interactR) * 5.8;
+                p.vx += (dx / dist) * push;
+                p.vy += (dy / dist) * push;
+              }
+            }
+
+            p.vx *= 0.85;
+            p.vy *= 0.85;
+            p.x += p.vx;
+            p.y += p.vy;
+          }
+
+          // 檢查是否被輕點漣漪波掃過 (觸發微光增強)
+          let shimmerBoost = 0;
+          for (let wIdx = 0; wIdx < shimmerWaves.length; wIdx++) {
+            const wave = shimmerWaves[wIdx];
+            const distToWave = Math.hypot(p.x - wave.x, p.y - wave.y);
+            const band = Math.abs(distToWave - wave.radius);
+            if (band < 42) {
+              shimmerBoost = Math.max(shimmerBoost, (1 - band / 42) * wave.life);
+            }
+          }
+
+          const twinkle = p.isStar
+            ? 0.74 + 0.34 * Math.sin(tNow * 5.2 + p.phase)
+            : 0.72 + 0.28 * Math.sin(tNow * p.twinkleSpeed + p.phase);
+
+          // 景深散景縮放與亮度衰減
+          const depthFade = Math.min(1.18, Math.max(0.28, (persp - 0.45) * 1.48));
+          const alpha = Math.min(1, baseAlpha * twinkle * depthFade + shimmerBoost * 0.55);
+          const drawR = baseScale * p.sizeMul * persp * (1 + shimmerBoost * 0.55);
+
+          const sprite = spriteCache.get(p.r, p.g, p.b);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(sprite, p.x - drawR, p.y - drawR, drawR * 2, drawR * 2);
+        }
+
+        ctx.globalAlpha = 1;
+      }
+
+      // =========================================================================
+      // 13. 主動畫時間軸迴圈 (狀態機驅動)
+      // =========================================================================
+      let lastFrameTs = performance.now();
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+
+        const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+        lastFrameTs = now;
+        state.time += dt;
+
+        if (state.phase === 'intro_code') {
+          state.phaseElapsed += dt;
+          renderIntroCodePhase(dt);
+
+          if (state.phaseElapsed >= state.introDurationCode) {
+            state.phase = 'intro_dissolve';
+            state.phaseElapsed = 0;
+          }
+        } else if (state.phase === 'intro_dissolve') {
+          state.phaseElapsed += dt;
+          renderIntroCodePhase(dt);
+
+          if (state.phaseElapsed >= state.introDurationGlitch) {
+            igniteFromCodeToTarget();
+          }
+        } else if (state.phase === 'morphing') {
+          state.morphElapsed += dt;
+          renderParticleStage(dt);
+
+          // 聚攏接近完成時優雅淡入底部極簡按鈕
+          if (state.morphElapsed >= state.morphDuration * 0.72 && !state.dockVisible) {
+            showFloatingDock();
+          }
+          if (state.morphElapsed >= state.morphDuration) {
+            state.phase = 'interactive';
+            showFloatingDock();
+          }
+        } else {
+          renderParticleStage(dt);
+        }
+      }
+
+      // =========================================================================
+      // 14. 畫布自適應尺寸調整 (支援手機直橫向切換與 Retina 高畫質)
+      // =========================================================================
+      let resizeTimer = null;
+      function resizeStage(rebuild = false) {
+        state.w = window.innerWidth;
+        state.h = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.w * state.dpr);
+        canvas.height = Math.floor(state.h * state.dpr);
+        canvas.style.width = `${state.w}px`;
+        canvas.style.height = `${state.h}px`;
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+        initAmbientStars();
+        if (state.phase === 'intro_code' || state.phase === 'intro_dissolve') {
+          initRainColumns();
+        } else if (rebuild) {
+          applySceneTargets(false);
+        }
+      }
+
+      const handleViewportChange = () => {
+        resizeStage(false);
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.phase === 'interactive') {
+            applySceneTargets(false);
+          }
+        }, 200);
+      };
+
+      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('orientationchange', handleViewportChange);
+
+      // =========================================================================
+      // 15. 滑鼠與觸控手勢系統 (拖曳 3D 視角、撥動星塵、輕點漣漪、雙擊恢復錄影模式)
+      // =========================================================================
+      function triggerShimmer(x, y) {
+        if (state.phase !== 'interactive') return;
+        shimmerWaves.push({ x, y, radius: 8, life: 1 });
+      }
+
+      function exitRecordingMode() {
+        if (!state.recordingMode) return;
+        state.recordingMode = false;
+        ui.restoreCorner.classList.remove('active');
+        showFloatingDock();
+        showToast('已恢復控制按鈕', 1800);
+      }
+
+      function handleTapAction(x, y) {
+        const now = performance.now();
+        const isDoubleTap = now - state.pointer.lastTapTime < 340;
+        state.pointer.lastTapTime = now;
+
+        if (state.recordingMode && isDoubleTap) {
+          exitRecordingMode();
+          return;
+        }
+        triggerShimmer(x, y);
+      }
+
+      // 滑鼠事件 (桌機)
+      canvas.addEventListener('mousedown', (e) => {
+        state.pointer.active = true;
+        state.pointer.dragging = true;
+        state.pointer.x = e.clientX;
+        state.pointer.y = e.clientY;
+        state.pointer.startX = e.clientX;
+        state.pointer.startY = e.clientY;
+        state.pointer.lastX = e.clientX;
+        state.pointer.lastY = e.clientY;
+        state.pointer.startTime = performance.now();
+        state.pointer.movedDist = 0;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        state.pointer.x = e.clientX;
+        state.pointer.y = e.clientY;
+
+        if (state.pointer.dragging) {
+          const dx = e.clientX - state.pointer.lastX;
+          const dy = e.clientY - state.pointer.lastY;
+          state.pointer.lastX = e.clientX;
+          state.pointer.lastY = e.clientY;
+          state.pointer.movedDist += Math.hypot(dx, dy);
+
+          state.targetRotOffsetY = Math.max(-0.85, Math.min(0.85, state.targetRotOffsetY + dx * 0.0055));
+          state.targetRotOffsetX = Math.max(-0.55, Math.min(0.55, state.targetRotOffsetX - dy * 0.0045));
+        } else if (state.phase === 'interactive') {
+          state.pointer.active = true;
+          // 桌機滑鼠滑過時提供極細微視差
+          const nx = (e.clientX / state.w - 0.5) * 2;
+          const ny = (e.clientY / state.h - 0.5) * 2;
+          state.targetRotOffsetY = nx * 0.24;
+          state.targetRotOffsetX = -ny * 0.16;
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!state.pointer.dragging) return;
+        const dtTap = performance.now() - state.pointer.startTime;
+        state.pointer.dragging = false;
+        if (state.pointer.movedDist < 10 && dtTap < 300) {
+          handleTapAction(e.clientX, e.clientY);
+        }
+      });
+
+      canvas.addEventListener('mouseleave', () => {
+        if (!state.pointer.dragging) {
+          state.pointer.active = false;
+        }
+      });
+
+      // 觸控事件 (手機 / 平板)
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 0) return;
+          const t = e.touches[0];
+          state.pointer.active = true;
+          state.pointer.dragging = true;
+          state.pointer.x = t.clientX;
+          state.pointer.y = t.clientY;
+          state.pointer.startX = t.clientX;
+          state.pointer.startY = t.clientY;
+          state.pointer.lastX = t.clientX;
+          state.pointer.lastY = t.clientY;
+          state.pointer.startTime = performance.now();
+          state.pointer.movedDist = 0;
+        },
+        { passive: true }
+      );
+
+      canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.touches.length === 0) return;
+          const t = e.touches[0];
+          const dx = t.clientX - state.pointer.lastX;
+          const dy = t.clientY - state.pointer.lastY;
+          state.pointer.x = t.clientX;
+          state.pointer.y = t.clientY;
+          state.pointer.lastX = t.clientX;
+          state.pointer.lastY = t.clientY;
+          state.pointer.movedDist += Math.hypot(dx, dy);
+
+          state.targetRotOffsetY = Math.max(-0.9, Math.min(0.9, state.targetRotOffsetY + dx * 0.0065));
+          state.targetRotOffsetX = Math.max(-0.55, Math.min(0.55, state.targetRotOffsetX - dy * 0.005));
+        },
+        { passive: true }
+      );
+
+      canvas.addEventListener(
+        'touchend',
+        () => {
+          const dtTap = performance.now() - state.pointer.startTime;
+          const wasTap = state.pointer.movedDist < 14 && dtTap < 300;
+          const tapX = state.pointer.x;
+          const tapY = state.pointer.y;
+
+          state.pointer.dragging = false;
+          state.pointer.active = false;
+
+          if (wasTap) {
+            handleTapAction(tapX, tapY);
+          }
+        },
+        { passive: true }
+      );
+
+      // 錄影模式隱形右上角喚醒點擊
+      ui.restoreCorner.addEventListener('click', exitRecordingMode);
+
+      // =========================================================================
+      // 16. 檔案讀取與拖曳上傳
+      // =========================================================================
+      function loadPhotoFile(file) {
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          showToast('請選擇圖片檔案（JPG、PNG、WebP）');
+          return;
+        }
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          state.uploadedImage = img;
+          state.targetMode = 'photo';
+          syncModeUI();
+
+          if (state.phase === 'interactive' || state.phase === 'morphing') {
+            state.phase = 'interactive';
+            applySceneTargets(true);
+            showFloatingDock();
+          } else {
+            // 若在開場期間拖曳上傳，稍後開場結束將直接匯聚成這張照片
+            syncModeUI();
+          }
+
+          setDrawerOpen(false);
+          showToast('照片已化為星光粒子！點「重播開場」可預覽驚喜變身 ✨', 3400);
+        };
+
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast('圖片讀取失敗，請更換其他照片再試');
+        };
+        img.src = url;
+      }
+
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        ui.dropOverlay.classList.add('active');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) ui.dropOverlay.classList.remove('active');
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        ui.dropOverlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // =========================================================================
+      // 17. 控制面板按鈕與滑桿事件綁定
+      // =========================================================================
+      ui.openDrawerBtn.addEventListener('click', () => setDrawerOpen(true));
+      ui.closeDrawerBtn.addEventListener('click', () => setDrawerOpen(false));
+      ui.drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+
+      ui.quickReplayBtn.addEventListener('click', () => {
+        startSurpriseIntro();
+      });
+
+      ui.replayIntroBtn.addEventListener('click', () => {
+        startSurpriseIntro();
+      });
+
+      ui.uploadPhotoBtn.addEventListener('click', () => {
+        ui.photoInput.value = '';
+        ui.photoInput.click();
+      });
+
+      ui.photoInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadPhotoFile(e.target.files[0]);
+        }
+      });
+
+      ui.modeTreeBtn.addEventListener('click', () => {
+        if (state.targetMode === 'tree') return;
+        state.targetMode = 'tree';
+        applySceneTargets(true);
+        showToast('已切換為星光聖誕樹 🎄', 2000);
+      });
+
+      ui.modePhotoBtn.addEventListener('click', () => {
+        if (!state.uploadedImage || state.targetMode === 'photo') return;
+        state.targetMode = 'photo';
+        applySceneTargets(true);
+        showToast('已切換為你的星光照片 ✨', 2000);
+      });
+
+      ui.recordModeBtn.addEventListener('click', () => {
+        state.recordingMode = true;
+        setDrawerOpen(false);
+        hideFloatingDock();
+        ui.restoreCorner.classList.add('active');
+        showToast('已隱藏所有按鈕・雙擊畫面或點右上角即可恢復', 2200);
+      });
+
+      // 滑桿：粒子密度
+      let densityTimer = null;
+      ui.densitySlider.addEventListener('input', (e) => {
+        state.density = parseInt(e.target.value, 10);
+        ui.densityVal.textContent = String(state.density);
+        if (state.phase === 'interactive') {
+          if (densityTimer) clearTimeout(densityTimer);
+          densityTimer = setTimeout(() => applySceneTargets(false), 120);
+        }
+      });
+
+      // 滑桿：光點大小
+      ui.sizeSlider.addEventListener('input', (e) => {
+        state.pointSize = parseFloat(e.target.value);
+        ui.sizeVal.textContent = `${state.pointSize.toFixed(1)}x`;
+      });
+
+      // 滑桿：發光強度
+      ui.glowSlider.addEventListener('input', (e) => {
+        state.glowIntensity = parseFloat(e.target.value);
+        ui.glowVal.textContent = state.glowIntensity.toFixed(1);
+      });
+
+      // 滑桿：暗部過濾
+      let thresholdTimer = null;
+      ui.thresholdSlider.addEventListener('input', (e) => {
+        state.darkThreshold = parseInt(e.target.value, 10);
+        ui.thresholdVal.textContent = String(state.darkThreshold);
+        if (state.targetMode === 'photo' && state.uploadedImage && state.phase === 'interactive') {
+          if (thresholdTimer) clearTimeout(thresholdTimer);
+          thresholdTimer = setTimeout(() => applySceneTargets(false), 90);
+        }
+      });
+
+      // 色彩風格切換
+      ui.colorPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const style = pill.getAttribute('data-style');
+          if (!style || style === state.colorStyle) return;
+          state.colorStyle = style;
+
+          ui.colorPills.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-style') === style);
+          });
+
+          refreshColors();
+        });
+      });
+
+      // =========================================================================
+      // 18. 啟動應用程式
+      // =========================================================================
+      window.onload = function () {
+        resizeStage(false);
+        syncModeUI();
+        startSurpriseIntro();
+        lastFrameTs = performance.now();
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
